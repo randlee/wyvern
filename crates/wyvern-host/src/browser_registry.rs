@@ -223,12 +223,12 @@ fn find_usable_entry(file: &BrowserRegistryFile, id: &str) -> Option<BrowserRegi
 }
 
 fn executable_usable(path: &Path) -> bool {
-    if !path.is_file() {
-        return false;
-    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
+        if !path.is_file() {
+            return false;
+        }
         match std::fs::metadata(path) {
             Ok(meta) => meta.permissions().mode() & 0o111 != 0,
             Err(_) => false,
@@ -236,7 +236,7 @@ fn executable_usable(path: &Path) -> bool {
     }
     #[cfg(not(unix))]
     {
-        true
+        path.is_file()
     }
 }
 
@@ -463,6 +463,23 @@ mod tests {
         };
         let entry = resolve_named_with_discover(BrowserId::Chrome, &path, discover).expect("retry");
         assert_eq!(entry.executable, *good);
+    }
+
+    #[test]
+    fn executable_usable_requires_a_regular_executable_file() {
+        let root = tempfile::tempdir().unwrap();
+        assert!(!executable_usable(root.path()));
+        let path = root.path().join("browser");
+        assert!(!executable_usable(&path));
+        std::fs::write(&path, "browser").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+            assert!(!executable_usable(&path));
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        assert!(executable_usable(&path));
     }
 
     #[test]

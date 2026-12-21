@@ -127,18 +127,14 @@ fn finish_hook_config(global: bool, repo: bool) -> Value {
     })
 }
 
-/// Strip the Windows extended-length prefix that `canonicalize()` adds (`\\?\`).
-///
-/// Python's `os.path.realpath` + `subprocess.list2cmdline` bake the ordinary
-/// drive path, so tests must not require a verbatim canonical string match.
-fn strip_windows_extended_prefix(path: &str) -> &str {
-    path.strip_prefix(r"\\?\")
-        .or_else(|| path.strip_prefix("//?/"))
-        .unwrap_or(path)
-}
-
+/// Normalize before parsing path components: Windows verbatim paths treat `/`
+/// literally, while Python's baked `list2cmdline` token uses an ordinary path.
 fn normalize_path_for_compare(path: &str) -> String {
-    let unified = strip_windows_extended_prefix(path).replace('\\', "/");
+    let ordinary = path
+        .strip_prefix(r"\\?\")
+        .or_else(|| path.strip_prefix("//?/"))
+        .unwrap_or(path);
+    let unified = ordinary.replace('\\', "/");
     if cfg!(windows) {
         unified.to_ascii_lowercase()
     } else {
@@ -179,6 +175,8 @@ fn quoted_tokens(command: &str) -> Vec<&str> {
 /// prefix or drive-letter case difference cannot fail a correctly quoted
 /// command.
 fn command_quotes_script(command: &str, script_path: &Path) -> bool {
+    let normalized_path = normalize_path_for_compare(&script_path.to_string_lossy());
+    let script_path = Path::new(&normalized_path);
     let file_name = match utf8_file_name(script_path) {
         Some(name) if !name.is_empty() => name,
         _ => return false,
@@ -187,8 +185,7 @@ fn command_quotes_script(command: &str, script_path: &Path) -> bool {
         .parent()
         .and_then(utf8_file_name)
         .filter(|leaf| !leaf.is_empty());
-    let raw = script_path.to_string_lossy();
-    if !raw.contains(' ') {
+    if !normalized_path.contains(' ') {
         return true;
     }
 
@@ -376,6 +373,22 @@ fn command_quote_check_accepts_list2cmdline_without_verbatim_prefix() {
         command_quotes_script(command, verbatim),
         "Windows canonicalize() prefix must not be required in the baked command"
     );
+}
+
+#[test]
+fn command_quote_check_accepts_windows_separator_spellings() {
+    let command = r#""C:/Python/python.exe" "C:/Users/runner/path with spaces/hook.py" --invoke"#;
+    for spelling in [
+        r"C:\Users\runner\path with spaces\hook.py",
+        r"\\?\C:\Users\runner\path with spaces\hook.py",
+        r"\\?\C:/Users/runner/path with spaces/hook.py",
+        "//?/C:/Users/runner/path with spaces/hook.py",
+    ] {
+        assert!(
+            command_quotes_script(command, Path::new(spelling)),
+            "{spelling}"
+        );
+    }
 }
 
 #[test]
