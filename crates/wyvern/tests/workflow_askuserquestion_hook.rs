@@ -379,9 +379,9 @@ fn command_quote_check_accepts_list2cmdline_without_verbatim_prefix() {
 fn command_quote_check_accepts_windows_separator_spellings() {
     let command = r#""C:/Python/python.exe" "C:/Users/runner/path with spaces/hook.py" --invoke"#;
     for spelling in [
-        r"C:\Users\runner\path with spaces\hook.py",
-        r"\\?\C:\Users\runner\path with spaces\hook.py",
-        r"\\?\C:/Users/runner/path with spaces/hook.py",
+        "C:\\Users\\runner\\path with spaces\\hook.py",
+        "\\\\?\\C:\\Users\\runner\\path with spaces\\hook.py",
+        "\\\\?\\C:/Users/runner/path with spaces/hook.py",
         "//?/C:/Users/runner/path with spaces/hook.py",
     ] {
         assert!(
