@@ -219,12 +219,12 @@ fn which_in_path(path_var: &OsStr, name: &str) -> Option<PathBuf> {
 }
 
 fn is_executable_file(path: &Path) -> bool {
-    if !path.is_file() {
-        return false;
-    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
+        if !path.is_file() {
+            return false;
+        }
         match std::fs::metadata(path) {
             Ok(meta) => meta.permissions().mode() & 0o111 != 0,
             Err(_) => false,
@@ -232,7 +232,7 @@ fn is_executable_file(path: &Path) -> bool {
     }
     #[cfg(not(unix))]
     {
-        true
+        path.is_file()
     }
 }
 
@@ -249,6 +249,16 @@ mod tests {
             perms.set_mode(0o755);
             std::fs::set_permissions(path, perms).unwrap();
         }
+    }
+
+    #[test]
+    fn executable_file_rejects_directories_and_missing_paths() {
+        let root = tempfile::tempdir().expect("tmp");
+        assert!(!is_executable_file(root.path()));
+        let file = root.path().join(viewer_bin_name());
+        assert!(!is_executable_file(&file));
+        make_executable(&file);
+        assert!(is_executable_file(&file));
     }
 
     #[test]
