@@ -7,11 +7,11 @@
 
 [atm-core.send-to]
 repository = "https://github.com/randlee/atm-core"
-tag = "v1.6.1"
-revision = "1272d4c8a0256982fa550e592f77771e6d5a8bb2"
-# Latest release tag on GitHub (2026-09-24); develop may advance afterward.
+tag = "v1.7.2"
+revision = "bff7d0eb28c93e3a4b2e4643f472dc2f6d19efcb"
+# Released ATM v1.7.2 (2026-12-05); fixtures and picker bytes are unchanged.
 develop_branch = "develop"
-wyvern_pin = "0.6.0"
+wyvern_pin = "0.8.0"
 
 # Paths are relative to the atm-core repository root.
 [[atm-core.send-to.fixtures]]
