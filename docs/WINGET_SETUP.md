@@ -40,12 +40,11 @@ NestedInstallerFiles:
 Without `PortableCommandAlias`, winget defaults the shim name to the filename
 (`wyvern.exe`). Reference: `release/winget-bootstrap/0.5.0/randlee.wyvern.installer.yaml`.
 
-Komac copies nested zip layout from the **previous** winget-pkgs version when
-updating a package. Wyvern's `winget-publish.yml` therefore downloads the
-release zip, verifies the versioned extract directory (same rule as Scoop's
-`extract_dir`), runs `komac update --dry-run`, then **patches**
-`NestedInstallerFiles` with manifest-declared `nested_binary` and
-`portable_command_alias` before `komac submit`.
+The kit pins Komac 2.16.0. During an update, Komac updates the nested binary
+path inside the release ZIP and keeps the portable command alias from the
+previous winget-pkgs version. The existing package has the `wyvern` alias,
+so the next update carries it forward without repository-local manifest
+patching.
 
 ## Release model (kit)
 
@@ -55,7 +54,8 @@ release zip, verifies the versioned extract directory (same rule as Scoop's
 2. **Post-release leg** — dispatch `winget-publish.yml` with input `tag=vX.Y.Z`.
 3. Workflow reads manifest config, verifies release assets exist, then:
    - Probes `microsoft/winget-pkgs` for existing manifest or open PR (fail closed)
-   - Generates manifests with komac, patches nested portable paths, submits if absent
+   - Runs the pinned Komac 2.16.0 update, which refreshes the nested ZIP path
+     and retains the previous portable alias; submits if absent
 4. **Retry:** Re-dispatch `winget-publish.yml` for the same tag; detect-and-skip
    prevents duplicate submissions.
 
