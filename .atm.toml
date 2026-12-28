@@ -1,14 +1,6 @@
 [atm]
 default_team = "wyvern"
 
-[[atm.post_send_hooks]]
-recipient = "cwy"
-command = ["/Users/randlee/.atm/scripts/atm-nudge-xml-1.py", "cwy"]
-
-[[atm.post_send_hooks]]
-recipient = "quality-mgr"
-command = ["/Users/randlee/.atm/scripts/atm-nudge-xml-1.py", "quality-mgr"]
-
 [atm.idle_notify]
 recipient = "team-lead"
 
